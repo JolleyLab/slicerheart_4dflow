@@ -25,12 +25,18 @@ again if the hash differs. Files edited in the cache are therefore restored; cop
 
 Command line (download a revision, or write the release assets of a new revision of a data set):
 
-    python -m slicerheart_4dflow.testing_data download rev002 [--base-dir <folder>]
+    python -m slicerheart_4dflow.testing_data download rev002 [--base-dir <folder>] [--source <folder or URL>]
     python -m slicerheart_4dflow.testing_data package <data set folder> <output folder> <revision>
 
 A new revision reuses the assets of the published revisions, which stay in the release: a folder whose files are those
 of an asset of a published revision (same paths in the asset and sha256) refers to that asset, which is not written
 again. A download is a full copy of the revision either way.
+
+The assets are taken from the source: release_url if given, else the folder or URL in the
+SLICERHEART_4DFLOW_TESTDATA_SOURCE environment variable, else the TestingData release (RELEASE_URL). A source folder
+holds the release assets as they are (for example all of them downloaded with
+`gh release download TestingData -R JolleyLab/slicerheart_4dflow -D <folder>`); they are copied into the cache and
+verified like a download.
 """
 
 import hashlib
@@ -62,6 +68,18 @@ ZIP_TIME = (1980, 1, 1, 0, 0, 0)     # a fixed time for every zip entry, so that
 
 class TestingDataUnavailable(RuntimeError):
     """The testing data cannot be downloaded (no network, or the release is not reachable)."""
+
+
+def source_url(source=None):
+    """URL of the folder of the release assets (ending with /): source if given, else the
+    SLICERHEART_4DFLOW_TESTDATA_SOURCE environment variable, else RELEASE_URL. A source is a URL (http, https, file) or
+    the path of a local folder."""
+    if source is None:
+        source = os.environ.get("SLICERHEART_4DFLOW_TESTDATA_SOURCE") or RELEASE_URL
+    source = str(source)
+    if not source.lower().startswith(("http://", "https://", "file:")):
+        source = Path(source).expanduser().resolve().as_uri()
+    return source if source.endswith("/") else source + "/"
 
 
 def default_base_dir():
@@ -106,25 +124,25 @@ def _download_file(url, target, sha256=None):
     return target
 
 
-def release_file(filename, sha256, folder, release_url=RELEASE_URL):
-    """Path of a file of the TestingData release in folder, downloaded if it is missing or its content is not that of
-    sha256. Raises TestingDataUnavailable if it cannot be downloaded."""
+def release_file(filename, sha256, folder, release_url=None):
+    """Path of a file of the TestingData release in folder, downloaded from the source (source_url(release_url)) if it
+    is missing or its content is not that of sha256. Raises TestingDataUnavailable if it cannot be downloaded."""
     path = Path(folder) / filename
     if path.is_file() and sha256_file(path) == sha256:
         return path
-    return _download_file(release_url + filename, path, sha256)
+    return _download_file(source_url(release_url) + filename, path, sha256)
 
 
 class ClinicalTestingData:
     """The clinical test data set of a manifest, extracted into <base_dir>/clinical_<revision>/."""
 
-    def __init__(self, manifest, base_dir=None, release_url=RELEASE_URL):
+    def __init__(self, manifest, base_dir=None, release_url=None):
         self.manifest_path = Path(manifest)
         self.manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         self.revision = self.manifest["revision"]
         self.files = self.manifest["files"]      # {path in the data set: {sha256, size, asset, path_in_asset}}
         self.assets = self.manifest["assets"]    # {asset name: {sha256, size}}
-        self.release_url = release_url
+        self.release_url = source_url(release_url)   # the folder of the assets (a URL, or the path of a local folder)
         self.root = Path(base_dir if base_dir is not None else default_base_dir()) / f"clinical_{self.revision}"
         self.state_path = self.root / STATE_FILENAME
         self._state = None
@@ -262,7 +280,7 @@ class ClinicalTestingData:
         return self.ensure(sorted(self.assets))
 
 
-def clinical_test_data_manifest(revision=DEFAULT_REVISION, base_dir=None, release_url=RELEASE_URL):
+def clinical_test_data_manifest(revision=DEFAULT_REVISION, base_dir=None, release_url=None):
     """Path of the manifest of a revision of the clinical test data set (the manifest.json of the cached data set),
     downloaded if it is not in the cache yet. The manifest of a published revision is verified by its sha256
     (MANIFEST_SHA256); a revision that this version of the package does not know is used as downloaded."""
@@ -271,18 +289,19 @@ def clinical_test_data_manifest(revision=DEFAULT_REVISION, base_dir=None, releas
     expected = MANIFEST_SHA256.get(revision)
     if local.is_file() and (expected is None or sha256_file(local) == expected):
         return local
-    _download_file(f"{release_url}{PREFIX}manifest_{revision}.json", local, expected)
+    _download_file(f"{source_url(release_url)}{PREFIX}manifest_{revision}.json", local, expected)
     return local
 
 
-def clinical_test_data(revision=DEFAULT_REVISION, cases=None, base_dir=None, release_url=RELEASE_URL):
+def clinical_test_data(revision=DEFAULT_REVISION, cases=None, base_dir=None, release_url=None):
     """
     Download the clinical test data set of a revision (for example "rev001") into the cache, if it is not there or not
     up to date yet, and return the full path of the data set root (the folder with manifest.json, inputs/, outputs/ and
     tests/), <base_dir>/clinical_<revision>. cases: only these case IDs (and the files shared by all cases), default
     all. base_dir: the base folder, the parent folder of the revisions, default default_base_dir() (the
-    SLICERHEART_4DFLOW_TESTDATA folder, or ~/.SlicerHeart/slicerheart_4dflow_testingdata). Raises
-    TestingDataUnavailable if the data cannot be downloaded.
+    SLICERHEART_4DFLOW_TESTDATA folder, or ~/.SlicerHeart/slicerheart_4dflow_testingdata). release_url: the URL or
+    local folder of the release assets, default source_url() (SLICERHEART_4DFLOW_TESTDATA_SOURCE, or the TestingData
+    release). Raises TestingDataUnavailable if the data cannot be downloaded.
     """
     data = ClinicalTestingData(clinical_test_data_manifest(revision, base_dir, release_url), base_dir, release_url)
     if cases is None:
@@ -423,6 +442,9 @@ def main(argv=None):
     download.add_argument("--base-dir", default=None,
                           help="base folder, the parent folder of the revisions (default: SLICERHEART_4DFLOW_TESTDATA "
                                "or ~/.SlicerHeart/slicerheart_4dflow_testingdata)")
+    download.add_argument("--source", default=None,
+                          help="folder or URL of the release assets (default: SLICERHEART_4DFLOW_TESTDATA_SOURCE or "
+                               "the TestingData release)")
     pack = sub.add_parser("package", help="write the release assets of a data set")
     pack.add_argument("dataset", help="data set folder (format 4)")
     pack.add_argument("output", help="folder for the assets (must not exist)")
@@ -442,10 +464,10 @@ def main(argv=None):
               f"(sha256 {sha256_file(manifest_path)})")
         return
     if args.manifest:
-        data = ClinicalTestingData(args.manifest, args.base_dir)
+        data = ClinicalTestingData(args.manifest, args.base_dir, args.source)
         root = data.ensure_all().resolve()
     else:
-        root = clinical_test_data(args.revision, base_dir=args.base_dir)
+        root = clinical_test_data(args.revision, base_dir=args.base_dir, release_url=args.source)
     print(root)
     _status(f"ready in {time.perf_counter() - t0:.0f} s")
 

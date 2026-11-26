@@ -232,3 +232,23 @@ def test_base_folder_from_environment(release, tmp_path, monkeypatch):
     assert sorted(p.name for p in base.iterdir()) == ["clinical_rev001", "clinical_rev002"]
     monkeypatch.delenv("SLICERHEART_4DFLOW_TESTDATA")
     assert testing_data.default_base_dir() != base
+
+
+def test_source_folder_from_environment(release, tmp_path, monkeypatch):
+    """SLICERHEART_4DFLOW_TESTDATA_SOURCE names a local folder (or URL) of the release assets, used instead of the
+    TestingData release; release_url given to a function overrides it."""
+    manifest, url, files = release
+    folder = tmp_path / "release"
+    monkeypatch.delenv("SLICERHEART_4DFLOW_TESTDATA_SOURCE", raising=False)
+    assert testing_data.source_url() == testing_data.RELEASE_URL
+    monkeypatch.setenv("SLICERHEART_4DFLOW_TESTDATA_SOURCE", str(folder))
+    assert testing_data.source_url() == url
+    assert testing_data.source_url("https://example.org/assets") == "https://example.org/assets/"
+    monkeypatch.setitem(testing_data.MANIFEST_SHA256, "rev001", testing_data.sha256_file(manifest))
+    root = testing_data.clinical_test_data("rev001", cases=["Case0001"], base_dir=tmp_path / "cache")
+    assert (root / "inputs/Case0001/annotations/annotations.json").read_text(encoding="utf-8") == \
+        files["inputs/Case0001/annotations/annotations.json"]
+    assert (folder / "clinical_inputs_Case0001_annotations_rev001.zip").is_file()     # the source is left as it is
+    path = testing_data.release_file("clinical_README_rev001.md", testing_data.sha256_file(folder / "clinical_README_rev001.md"),
+                                     tmp_path / "files")
+    assert path.read_text(encoding="utf-8") == files["README.md"]

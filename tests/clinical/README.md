@@ -237,6 +237,15 @@ Run pytest with the `clinical` marker; the cases are downloaded into the testing
     python -m pytest -m clinical                                   # all cases
     python -m pytest -m clinical -k Patient0006                    # one case (downloads only that case)
 
+The cases are taken from the TestingData release, or, if `SLICERHEART_4DFLOW_TESTDATA_SOURCE` is set, from that
+local folder of release assets (the zips, the manifests and the READMEs, as they are in the release); they are copied
+and extracted into the cache as if downloaded:
+
+    set SLICERHEART_4DFLOW_TESTDATA_SOURCE=D:\Data\slicerheart_4dflow_TestingData
+    python -m pytest -m clinical
+
+The clinical tests are not run in GitHub CI for now, because the clinical data set is not public; run them locally.
+
 To use a local data set folder instead (for example to work on a new revision, or to record a new baseline, which is
 written into the data set), set `SLICERHEART_4DFLOW_CLINICAL_DATA` to the folder of the data set (with `manifest.json`).
 Nothing is downloaded then.

@@ -35,7 +35,8 @@ The data set is downloaded from the TestingData release into the testing data ca
 
     python -m pytest -m clinical
 
-or SLICERHEART_4DFLOW_CLINICAL_DATA names a local data set folder (with manifest.json), used as it is:
+(or from a local folder of the release assets named by SLICERHEART_4DFLOW_TESTDATA_SOURCE), or
+SLICERHEART_4DFLOW_CLINICAL_DATA names a local data set folder (with manifest.json), used as it is:
 
     SLICERHEART_4DFLOW_CLINICAL_DATA=D:/Data/4Dflow/_test_cases_anonymized_rev04 python -m pytest -m clinical
 """

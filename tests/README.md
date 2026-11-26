@@ -13,6 +13,15 @@ or into the folder set in the `SLICERHEART_4DFLOW_TEST_DATA` environment
 variable, and verified by their sha256 hash (in `conftest.py`). These tests are
 skipped if a file cannot be downloaded.
 
+To take the test data (this file and the clinical data set) from a local folder that holds the release assets
+instead of downloading them, set `SLICERHEART_4DFLOW_TESTDATA_SOURCE` to that folder (or to another URL):
+
+    set SLICERHEART_4DFLOW_TESTDATA_SOURCE=D:\Data\slicerheart_4dflow_TestingData      (Windows command prompt)
+    $env:SLICERHEART_4DFLOW_TESTDATA_SOURCE = "D:\Data\slicerheart_4dflow_TestingData"  (PowerShell)
+    export SLICERHEART_4DFLOW_TESTDATA_SOURCE=/data/slicerheart_4dflow_TestingData      (Linux, macOS)
+
+The files are copied from it and verified by their sha256 like a download.
+
 Each test file can also be run as a script to print the full method comparison
 tables (more noise levels and method variants than the assertions cover):
 
@@ -82,11 +91,12 @@ without clinical data, and their metrics are in the synthetic baseline.
 
 Real scanner data live outside git and are described in
 `tests/clinical/README.md`. The de-identified data set (CC BY 4.0) is in the
-TestingData release and is downloaded on first use into the testing data cache
+TestingData release (or the `SLICERHEART_4DFLOW_TESTDATA_SOURCE` folder) and is copied on first use into the testing data cache
 (`~/.SlicerHeart/slicerheart_4dflow_testingdata`, about 4 GB; see `slicerheart_4dflow.testing_data`). Tests marked
 `clinical` use it (or a local data set folder named by
 `SLICERHEART_4DFLOW_CLINICAL_DATA`) and are skipped if it cannot be downloaded.
-They take about an hour; `python -m pytest -m "not clinical"` runs everything else.
+They take about an hour; `python -m pytest -m "not clinical"` runs everything else. The clinical tests are not run
+in GitHub CI for now, because the clinical data set is not public; run them locally.
 
 ## Transfer audit
 

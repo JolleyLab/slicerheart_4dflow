@@ -52,6 +52,9 @@ jobs:
         run: python -m pytest -v -m "not clinical"
 
   clinical:
+    # Temporarily disabled: the clinical test data set is kept in a local folder, not in a public release, for now
+    # (run the clinical tests locally with SLICERHEART_4DFLOW_TESTDATA_SOURCE, see tests/clinical/README.md).
+    if: false
     # The clinical test cases (about 4 GB, slicerheart_4dflow.testing_data), extracted once and kept in the Actions
     # cache: the key is the hash of the manifest, which identifies the data set, so a new revision gets a new cache
     name: Clinical test cases (Python 3.12 on ubuntu-latest)

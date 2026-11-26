@@ -2,7 +2,8 @@
 Shared fixtures and helpers.
 
 Test data files are downloaded on first use from the TestingData release of this
-repository (its description lists the source and license of each file) into
+repository (its description lists the source and license of each file), or copied from the local folder of release
+assets named by the SLICERHEART_4DFLOW_TESTDATA_SOURCE environment variable, into
 tests/data (or the folder in the SLICERHEART_4DFLOW_TEST_DATA environment
 variable), and verified by their sha256 hash (slicerheart_4dflow.testing_data,
 which also downloads and caches the clinical test data set). Tests that need a file
@@ -149,7 +150,8 @@ CLINICAL_LATEST_PATH = REPORT_DIR / "clinical_latest.json"
 # Data set of the clinical test cases (inputs/<case>/, outputs/<case>/, manifest.json), and the baseline of all cases,
 # relative to it: the local data set folder of SLICERHEART_4DFLOW_CLINICAL_DATA if set, else the revision of the
 # manifest kept in this folder (CLINICAL_MANIFEST, which gives the cases without a download, and whose hash is the key
-# of the CI cache), downloaded by slicerheart_4dflow.clinical_test_data when a test first needs a case. The base folder
+# of the CI cache), downloaded by slicerheart_4dflow.clinical_test_data when a test first needs a case, from the
+# TestingData release or from the folder of release assets in SLICERHEART_4DFLOW_TESTDATA_SOURCE. The base folder
 # is the default of the package (SLICERHEART_4DFLOW_TESTDATA or ~/.SlicerHeart/slicerheart_4dflow_testingdata), shared
 # with every other installation of the user.
 from slicerheart_4dflow.testing_data import ClinicalTestingData, TestingDataUnavailable, clinical_test_data  # noqa: E402
@@ -180,7 +182,7 @@ def ensure_clinical_case(case_id):
     try:
         clinical_test_data(CLINICAL_TESTING_DATA.revision, cases=[case_id], base_dir=TESTING_DATA_CACHE)
     except TestingDataUnavailable as exc:
-        pytest.skip(str(exc))
+        pytest.skip(f"{exc} (set SLICERHEART_4DFLOW_TESTDATA_SOURCE to a local folder of the release assets)")
 # The clinical metrics of a case depend on every file in its inputs/<case> and outputs/<case> folders (the baseline of
 # the case is stale if any of them changes)
 
