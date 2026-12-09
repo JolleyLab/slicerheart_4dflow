@@ -103,7 +103,7 @@ Tests that use an aortic CFD example download it into `tests/data` on first use,
 (see [tests/README.md](tests/README.md)). The clinical tests (marker `clinical`, about an hour) download the
 de-identified clinical data set (about 4 GB) from the same release into `~/.SlicerHeart/slicerheart_4dflow_testingdata`
 (shared by all installations of the user) on first use, or copy it from a local folder of the release assets named by
-`SLICERHEART_4DFLOW_TESTDATA_SOURCE` (the clinical tests are not run in GitHub CI for now);
+`SLICERHEART_4DFLOW_TESTDATA_SOURCE`;
 `python -m pytest -m "not clinical"` runs the rest.
 
 Test results (the regression metrics of the last run) are written to `.test-reports/` at the
