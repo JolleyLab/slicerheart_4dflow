@@ -95,8 +95,7 @@ TestingData release (or the `SLICERHEART_4DFLOW_TESTDATA_SOURCE` folder) and is 
 (`~/.SlicerHeart/slicerheart_4dflow_testingdata`, about 4 GB; see `slicerheart_4dflow.testing_data`). Tests marked
 `clinical` use it (or a local data set folder named by
 `SLICERHEART_4DFLOW_CLINICAL_DATA`) and are skipped if it cannot be downloaded.
-They take about an hour; `python -m pytest -m "not clinical"` runs everything else. The clinical tests are not run
-in GitHub CI for now, because the clinical data set is not public; run them locally.
+They take about an hour; `python -m pytest -m "not clinical"` runs everything else.
 
 ## Transfer audit
 

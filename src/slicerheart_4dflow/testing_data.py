@@ -51,8 +51,8 @@ from pathlib import Path
 
 RELEASE_URL = "https://github.com/JolleyLab/slicerheart_4dflow/releases/download/TestingData/"
 # sha256 of the manifest (clinical_manifest_<revision>.json) of each published revision of the clinical test data set
+# (rev001 is no longer in the release; the assets of rev001 that rev002 reuses are)
 MANIFEST_SHA256 = {
-    "rev001": "3ced6430f03ed690e5461ac3491cf1efd232cd905fe45961f5f1a71cbc150496",
     "rev002": "0c944474bd7d7d6ee120abbfe2e7389466afbb22aada4c15774c4146ea1cd46d",
 }
 DEFAULT_REVISION = "rev002"
@@ -295,7 +295,7 @@ def clinical_test_data_manifest(revision=DEFAULT_REVISION, base_dir=None, releas
 
 def clinical_test_data(revision=DEFAULT_REVISION, cases=None, base_dir=None, release_url=None):
     """
-    Download the clinical test data set of a revision (for example "rev001") into the cache, if it is not there or not
+    Download the clinical test data set of a revision (for example "rev002") into the cache, if it is not there or not
     up to date yet, and return the full path of the data set root (the folder with manifest.json, inputs/, outputs/ and
     tests/), <base_dir>/clinical_<revision>. cases: only these case IDs (and the files shared by all cases), default
     all. base_dir: the base folder, the parent folder of the revisions, default default_base_dir() (the
